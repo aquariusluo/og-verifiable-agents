@@ -71,7 +71,7 @@ def analyze_sentiment(market_summary: str, client: og.Client) -> dict:
     Payments are settled on Base Sepolia via x402 protocol.
     """
     completion = client.llm.chat(
-        model=og.TEE_LLM.GPT_4O,
+        model=og.TEE_LLM.CLAUDE_SONNET_4_5,
         messages=[
             {
                 "role": "system",
@@ -90,7 +90,13 @@ def analyze_sentiment(market_summary: str, client: og.Client) -> dict:
         temperature=0.3,
         x402_settlement_mode=og.x402SettlementMode.SETTLE_METADATA,
     )
-    return json.loads(completion.chat_output["content"])
+    raw = completion.chat_output["content"]
+    if raw.startswith("```"):
+        raw = raw.split("```", 2)[1]
+        if raw.startswith("json"):
+            raw = raw[4:]
+        raw = raw.rsplit("```", 1)[0].strip()
+    return json.loads(raw)
 
 
 # Store Analysis Result on OpenGradient Chain
